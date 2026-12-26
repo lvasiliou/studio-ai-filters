@@ -1,0 +1,47 @@
+name: Linux build
+
+on:
+  push:
+    branches: [main, "feature/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install OBS Studio and build tools
+        run: |
+          sudo add-apt-repository -y ppa:obsproject/obs-studio
+          sudo apt-get update
+          sudo apt-get install -y obs-studio build-essential cmake pkg-config libsimde-dev libx11-dev xvfb
+
+      - name: Fetch dependencies
+        run: scripts/linux/fetch-deps.sh
+
+      - name: Build
+        run: scripts/linux/build.sh
+
+      - name: Check for missing libraries
+        run: |
+          ldd dist/linux/studio-ai-filters/bin/64bit/studio-ai-filters.so | tee ldd.txt
+          ! grep "not found" ldd.txt
+
+      - name: Run both filters in libobs
+        run: |
+          curl -fsSL --retry 3 -o portrait.png https://raw.githubusercontent.com/scikit-image/scikit-image/v0.24.0/skimage/data/astronaut.png
+          cmake -S . -B build/linux -DBUILD_SMOKE_TEST=ON
+          cmake --build build/linux --parallel --target obs-smoke-test
+          timeout 180 xvfb-run -a -s "-screen 0 1280x720x24" build/linux/obs-smoke-test dist/linux/studio-ai-filters portrait.png
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-ai-filters-linux-x64
+          path: dist/linux
+          if-no-files-found: error

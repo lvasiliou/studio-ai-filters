@@ -1,6 +1,7 @@
 # Studio AI Filters
 
-Two AI filters for OBS Studio 33 on 64-bit Windows, both running on ONNX Runtime:
+Two AI filters for OBS Studio 33 on 64-bit Windows, both running on ONNX
+Runtime (an experimental [Linux version](#linux-experimental) can be built from source):
 
 - **AI Background (blur / replace)**, a video filter that finds the person in
   a camera feed and blurs, replaces or removes everything else.
@@ -211,9 +212,38 @@ This copies the staged folder to
 `.\scripts\install.ps1 -Uninstall`. The script also removes an install made
 under the old name, keeping any models you added.
 
+## Linux (experimental)
+
+Both filters build and run on Ubuntu 24.04 (x64) with OBS Studio 32.2 from the
+[OBS PPA](https://launchpad.net/~obsproject/+archive/ubuntu/obs-studio). There
+is no release to download yet. Differences from Windows:
+
+- Everything runs on the CPU. There is no DirectML.
+- The HTTP engine (local server or cloud API) is not available.
+- A build only works with the OBS major version it was built against.
+- The Flatpak and Snap versions of OBS are not supported.
+
+So far it has only been tested in a container, with a still picture and
+synthesised speech, not on a desktop with a real camera and microphone.
+
+With OBS installed from the PPA:
+
+```bash
+sudo apt install build-essential cmake pkg-config libsimde-dev curl
+scripts/linux/fetch-deps.sh
+scripts/linux/build.sh
+scripts/linux/install.sh
+```
+
+This installs to `~/.config/obs-studio/plugins/studio-ai-filters`, without
+root. Remove it with `scripts/linux/install.sh --uninstall`.
+
+`tests/obs-smoke-test.cpp` runs both filters in libobs and checks the result;
+configure with `-DBUILD_SMOKE_TEST=ON` to build it.
+
 ## Limits
 
-- 64-bit (x64) Windows only (DirectML, WinHTTP, WIC).
+- Releases are for 64-bit (x64) Windows only.
 - SDR only; HDR sources are processed as sRGB.
 - CUDA appears in the device list but needs a CUDA build of ONNX Runtime
   dropped in place of the bundled one; otherwise it falls back to DirectML.

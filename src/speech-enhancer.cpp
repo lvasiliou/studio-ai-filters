@@ -1,24 +1,14 @@
+#include "ort-path.h"
 #include "speech-enhancer.h"
 
+#include <algorithm>
 #include <cstring>
 #include <stdexcept>
 #include <vector>
 
-#include <windows.h>
-
 #include <onnxruntime_cxx_api.h>
 
 namespace {
-
-std::wstring widen(const std::string &utf8)
-{
-	if (utf8.empty())
-		return {};
-	int len = MultiByteToWideChar(CP_UTF8, 0, utf8.data(), (int)utf8.size(), nullptr, 0);
-	std::wstring out(len, L'\0');
-	MultiByteToWideChar(CP_UTF8, 0, utf8.data(), (int)utf8.size(), out.data(), len);
-	return out;
-}
 
 void linspace(std::vector<float> &v, float first, float last)
 {
@@ -41,7 +31,7 @@ public:
 		so.SetIntraOpNumThreads(1);
 		so.SetInterOpNumThreads(1);
 		so.SetExecutionMode(ExecutionMode::ORT_SEQUENTIAL);
-		session_ = Ort::Session(env_, widen(path).c_str(), so);
+		session_ = Ort::Session(env_, ortPath(path).c_str(), so);
 
 		Ort::AllocatorWithDefaultOptions alloc;
 		const size_t inputs = session_.GetInputCount();

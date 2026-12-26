@@ -1,30 +1,22 @@
+#include "ort-path.h"
 #include "segmenter.h"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <stdexcept>
-
-#include <windows.h>
+#include <thread>
 
 #include <onnxruntime_cxx_api.h>
 
+#ifdef _WIN32
 // Exported by DirectML builds of onnxruntime.dll. Declared here rather than
 // pulling in dml_provider_factory.h (which drags in DirectML.h).
 extern "C" OrtStatus *ORT_API_CALL OrtSessionOptionsAppendExecutionProvider_DML(OrtSessionOptions *options,
 										  int device_id);
+#endif
 
 namespace {
-
-std::wstring widen(const std::string &utf8)
-{
-	if (utf8.empty())
-		return {};
-	int len = MultiByteToWideChar(CP_UTF8, 0, utf8.data(), (int)utf8.size(), nullptr, 0);
-	std::wstring out(len, L'\0');
-	MultiByteToWideChar(CP_UTF8, 0, utf8.data(), (int)utf8.size(), out.data(), len);
-	return out;
-}
 
 inline float sigmoid(float v)
 {
@@ -39,7 +31,7 @@ public:
 		if (cfg.modelPath.empty())
 			throw std::runtime_error("no ONNX model selected");
 
-		const std::wstring path = widen(cfg.modelPath);
+		const std::filesystem::path path = ortPath(cfg.modelPath);
 		using Device = SegmenterConfig::Device;
 
 		std::vector<Device> order;
@@ -57,6 +49,9 @@ public:
 			order = {Device::Cpu};
 			break;
 		}
+
+		if constexpr (!kHasDirectML)
+			std::erase(order, Device::DirectML);
 
 		std::string failures;
 		for (Device d : order) {
@@ -119,19 +114,32 @@ private:
 		}
 	}
 
-	void open(const std::wstring &path, SegmenterConfig::Device d, int threads)
+	void open(const std::filesystem::path &path, SegmenterConfig::Device d, int threads)
 	{
 		Ort::SessionOptions so;
 		so.SetGraphOptimizationLevel(GraphOptimizationLevel::ORT_ENABLE_ALL);
 		if (threads > 0)
 			so.SetIntraOpNumThreads(threads);
 
+#ifdef _WIN32
 		if (d == SegmenterConfig::Device::DirectML) {
 			// Required by the DirectML execution provider.
 			so.DisableMemPattern();
 			so.SetExecutionMode(ExecutionMode::ORT_SEQUENTIAL);
 			Ort::ThrowOnError(OrtSessionOptionsAppendExecutionProvider_DML(so, 0));
-		} else if (d == SegmenterConfig::Device::Cuda) {
+		}
+#else
+		if (d == SegmenterConfig::Device::Cpu) {
+			// The CPU is the normal case here, not a fallback, so leave
+			// room for the encoder: few threads, and none busy-waiting
+			// between frames.
+			if (threads <= 0)
+				so.SetIntraOpNumThreads(
+					(int)std::clamp(std::thread::hardware_concurrency() / 2, 1u, 4u));
+			so.AddConfigEntry("session.intra_op.allow_spinning", "0");
+		}
+#endif
+		if (d == SegmenterConfig::Device::Cuda) {
 			OrtCUDAProviderOptions cuda;
 			so.AppendExecutionProvider_CUDA(cuda);
 		}

@@ -6,7 +6,6 @@
 #include <filesystem>
 
 #include <obs-module.h>
-#include <graphics/image-file.h>
 #include <graphics/vec2.h>
 #include <graphics/vec4.h>
 
@@ -41,7 +40,8 @@ struct AiBackgroundFilter {
 	uint32_t maskW = 0, maskH = 0;
 	Mask scratchMask;
 
-	gs_image_file_ex_t bgImage = {};
+	gs_texture_t *bgTexture = nullptr;
+	float bgAspect = 1.0f;
 	std::string bgPath;
 
 	// Settings (touched on the video thread only)
@@ -130,19 +130,29 @@ void loadBackground(AiBackgroundFilter *f, const std::string &path)
 	f->bgPath = path;
 
 	obs_enter_graphics();
-	gs_image_file_ex_free(&f->bgImage);
+	gs_texture_destroy(f->bgTexture);
+	f->bgTexture = nullptr;
 	obs_leave_graphics();
-	f->bgImage = {};
 
 	if (path.empty())
 		return;
 
-	gs_image_file_ex_init(&f->bgImage, path.c_str(), GS_IMAGE_ALPHA_PREMULTIPLY);
-	obs_enter_graphics();
-	gs_image_file_ex_init_texture(&f->bgImage);
-	obs_leave_graphics();
+	// Not the image-file.h API: its names differ between OBS 32 and 33.
+	enum gs_color_format format = GS_UNKNOWN;
+	enum gs_color_space space = GS_CS_SRGB;
+	uint32_t cx = 0, cy = 0;
+	uint8_t *pixels = gs_create_texture_file_data3(path.c_str(), GS_IMAGE_ALPHA_PREMULTIPLY, &format, &cx, &cy,
+						       &space);
+	if (pixels && cx && cy) {
+		const uint8_t *levels[] = {pixels};
+		f->bgAspect = (float)cx / (float)cy;
+		obs_enter_graphics();
+		f->bgTexture = gs_texture_create(cx, cy, format, 1, levels, 0);
+		obs_leave_graphics();
+	}
+	bfree(pixels);
 
-	if (!f->bgImage.loaded)
+	if (!f->bgTexture)
 		LOG(LOG_WARNING, "could not load background image '%s'", path.c_str());
 }
 
@@ -205,7 +215,7 @@ bool onSettingsChanged(obs_properties_t *props, obs_property_t *, obs_data_t *s)
 	setVisible(props, "bg_image", mode == MODE_IMAGE);
 	setVisible(props, "bg_color", mode == MODE_COLOR);
 
-	const bool http = strcmp(obs_data_get_string(s, "backend"), "http") == 0;
+	const bool http = kHasHttpEngine && strcmp(obs_data_get_string(s, "backend"), "http") == 0;
 	const bool custom = strcmp(obs_data_get_string(s, "model"), kCustomModel) == 0;
 	const bool key = obs_data_get_int(s, "http_auth") != 0;
 
@@ -285,8 +295,9 @@ obs_properties_t *filter_properties(void *data)
 
 	// Engine
 	p = obs_properties_add_list(props, "backend", T("Backend"), OBS_COMBO_TYPE_LIST, OBS_COMBO_FORMAT_STRING);
-	obs_property_list_add_string(p, T("Backend.Onnx"), "onnx");
-	obs_property_list_add_string(p, T("Backend.Http"), "http");
+	obs_property_list_add_string(p, T(kHasDirectML ? "Backend.Onnx" : "Backend.OnnxCpu"), "onnx");
+	if (kHasHttpEngine)
+		obs_property_list_add_string(p, T("Backend.Http"), "http");
 	obs_property_set_modified_callback(p, onSettingsChanged);
 
 	p = obs_properties_add_list(props, "model", T("Model"), OBS_COMBO_TYPE_LIST, OBS_COMBO_FORMAT_STRING);
@@ -299,8 +310,9 @@ obs_properties_t *filter_properties(void *data)
 				"ONNX models (*.onnx);;All files (*.*)", nullptr);
 
 	p = obs_properties_add_list(props, "device", T("Device"), OBS_COMBO_TYPE_LIST, OBS_COMBO_FORMAT_INT);
-	obs_property_list_add_int(p, T("Device.Auto"), (int)SegmenterConfig::Device::Auto);
-	obs_property_list_add_int(p, T("Device.DirectML"), (int)SegmenterConfig::Device::DirectML);
+	obs_property_list_add_int(p, T(kHasDirectML ? "Device.Auto" : "Device.AutoCpu"), (int)SegmenterConfig::Device::Auto);
+	if (kHasDirectML)
+		obs_property_list_add_int(p, T("Device.DirectML"), (int)SegmenterConfig::Device::DirectML);
 	obs_property_list_add_int(p, T("Device.Cuda"), (int)SegmenterConfig::Device::Cuda);
 	obs_property_list_add_int(p, T("Device.Cpu"), (int)SegmenterConfig::Device::Cpu);
 
@@ -487,7 +499,7 @@ bool composite(AiBackgroundFilter *f, gs_texture_t *captured, uint32_t w, uint32
 		return false;
 
 	int mode = f->mode;
-	if (mode == MODE_IMAGE && !(f->bgImage.loaded && f->bgImage.texture))
+	if (mode == MODE_IMAGE && !f->bgTexture)
 		mode = MODE_COLOR;
 
 	if (mode == MODE_BLUR) {
@@ -526,7 +538,7 @@ bool composite(AiBackgroundFilter *f, gs_texture_t *captured, uint32_t w, uint32
 
 	if (mode == MODE_IMAGE) {
 		// "Cover" fit: fill the frame, crop the overflow.
-		const float imgAspect = (float)f->bgImage.cx / (float)std::max<uint32_t>(f->bgImage.cy, 1);
+		const float imgAspect = f->bgAspect;
 		const float frameAspect = (float)w / (float)h;
 		struct vec2 scale, offset;
 		if (imgAspect > frameAspect)
@@ -536,7 +548,7 @@ bool composite(AiBackgroundFilter *f, gs_texture_t *captured, uint32_t w, uint32
 		vec2_set(&offset, (1.0f - scale.x) * 0.5f, (1.0f - scale.y) * 0.5f);
 		gs_effect_set_vec2(f->pBgScale, &scale);
 		gs_effect_set_vec2(f->pBgOffset, &offset);
-		gs_effect_set_texture(f->pBackground, f->bgImage.texture);
+		gs_effect_set_texture(f->pBackground, f->bgTexture);
 		return runPass(f, f->output, w, h, captured, "CompositeImage");
 	}
 
@@ -639,7 +651,7 @@ void filter_destroy(void *data)
 	gs_texrender_destroy(f->output);
 	gs_stagesurface_destroy(f->stage);
 	gs_texture_destroy(f->maskTex);
-	gs_image_file_ex_free(&f->bgImage);
+	gs_texture_destroy(f->bgTexture);
 	gs_effect_destroy(f->effect);
 	obs_leave_graphics();
 

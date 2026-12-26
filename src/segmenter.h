@@ -5,6 +5,14 @@
 #include <string>
 #include <vector>
 
+#ifdef _WIN32
+inline constexpr bool kHasDirectML = true;
+inline constexpr bool kHasHttpEngine = true;
+#else
+inline constexpr bool kHasDirectML = false;
+inline constexpr bool kHasHttpEngine = false;
+#endif
+
 // Everything a backend needs to know. Comparable so the worker can tell
 // whether a settings change requires rebuilding the backend.
 struct SegmenterConfig {
