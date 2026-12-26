@@ -1,6 +1,6 @@
 # Third-party notices
 
-The source code of obs-ai-filters is MIT licensed (see `LICENSE`). Binary
+The source code of Studio AI Filters is MIT licensed (see `LICENSE`). Binary
 releases bundle or link the components below; their licence texts are in the
 `licenses` folder of each release zip.
 

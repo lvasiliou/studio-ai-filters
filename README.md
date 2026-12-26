@@ -1,4 +1,4 @@
-# obs-ai-filters
+# Studio AI Filters
 
 Two AI filters for OBS Studio 33 on Windows, both running on ONNX Runtime:
 
@@ -8,7 +8,21 @@ Two AI filters for OBS Studio 33 on Windows, both running on ONNX Runtime:
   background noise and room echo from a microphone.
 
 Both ship in one plugin module, which is named `obs-ai-background` (that is
-the DLL, install folder and log prefix you will see).
+the DLL, install folder and log prefix you will see). The project was
+previously called `obs-ai-filters`.
+
+This is an independent third-party plugin, not affiliated with or endorsed by
+the OBS Project.
+
+## AI disclosure
+
+Most of this project was written with an AI coding tool, Claude Code by
+Anthropic: the plugin source, shaders, build scripts, documentation and
+release notes. Lambros Vasiliou directed the work, chose the features and
+tested the filters in OBS Studio on their own setup.
+
+The two neural network models the filters run are third-party work and were
+not made for this project; see [Licence](#licence).
 
 ## AI Background (video)
 
@@ -175,7 +189,7 @@ The result is staged in `dist\obs-ai-background`.
 ## Install
 
 **From a release:** download the zip from the
-[Releases page](https://github.com/lvasiliou/obs-ai-filters/releases), close
+[Releases page](https://github.com/lvasiliou/studio-ai-filters/releases), close
 OBS, and copy the `obs-ai-background` folder inside it into
 `C:\ProgramData\obs-studio\plugins\`. `INSTALL.txt` in the zip has the
 details.
