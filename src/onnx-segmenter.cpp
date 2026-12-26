@@ -33,7 +33,7 @@ inline float sigmoid(float v)
 
 class OnnxSegmenter final : public Segmenter {
 public:
-	explicit OnnxSegmenter(const SegmenterConfig &cfg) : env_(ORT_LOGGING_LEVEL_WARNING, "obs-ai-background")
+	explicit OnnxSegmenter(const SegmenterConfig &cfg) : env_(ORT_LOGGING_LEVEL_WARNING, "studio-ai-filters")
 	{
 		norm_ = cfg.norm;
 		if (cfg.modelPath.empty())

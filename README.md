@@ -1,15 +1,15 @@
 # Studio AI Filters
 
-Two AI filters for OBS Studio 33 on Windows, both running on ONNX Runtime:
+Two AI filters for OBS Studio 33 on 64-bit Windows, both running on ONNX Runtime:
 
 - **AI Background (blur / replace)**, a video filter that finds the person in
   a camera feed and blurs, replaces or removes everything else.
 - **Studio Filter (AI voice clean-up)**, an audio filter that removes
   background noise and room echo from a microphone.
 
-Both ship in one plugin module, which is named `obs-ai-background` (that is
-the DLL, install folder and log prefix you will see). The project was
-previously called `obs-ai-filters`.
+Both ship in one plugin module, which is named `studio-ai-filters` (that is
+the DLL, install folder and log prefix you will see). Up to version 0.2.0 the
+project was called `obs-ai-filters` and the module `obs-ai-background`.
 
 This is an independent third-party plugin, not affiliated with or endorsed by
 the OBS Project.
@@ -88,7 +88,7 @@ Things to know about the HTTP engine:
 
 The status line at the bottom of the filter settings shows which engine and
 device are active, the time per mask, or the last error. Details also go to
-the OBS log with the prefix `[obs-ai-background]`.
+the OBS log with the prefix `[studio-ai-filters]`.
 
 ## Studio Filter (audio)
 
@@ -184,15 +184,21 @@ generates `obs.lib` from your installed `obs.dll`. If the project lives in a
 deeply nested folder, give the build a short path:
 `.\scripts\build.ps1 -BuildDir C:\b\aibg`.
 
-The result is staged in `dist\obs-ai-background`.
+The result is staged in `dist\studio-ai-filters`.
 
 ## Install
 
 **From a release:** download the zip from the
 [Releases page](https://github.com/lvasiliou/studio-ai-filters/releases), close
-OBS, and copy the `obs-ai-background` folder inside it into
+OBS, and copy the `studio-ai-filters` folder inside it into
 `C:\ProgramData\obs-studio\plugins\`. `INSTALL.txt` in the zip has the
 details.
+
+**Upgrading from 0.2.0 or earlier:** also delete the old `obs-ai-background`
+folder from `C:\ProgramData\obs-studio\plugins\`. If both are there, OBS may
+keep using the old version. Your filters and their settings carry over. If you
+added your own models to its `data\models` folder, move them to the new one
+first.
 
 **From a local build:** close OBS, then:
 
@@ -201,12 +207,13 @@ details.
 ```
 
 This copies the staged folder to
-`%ProgramData%\obs-studio\plugins\obs-ai-background`. Remove it with
-`.\scripts\install.ps1 -Uninstall`.
+`%ProgramData%\obs-studio\plugins\studio-ai-filters`. Remove it with
+`.\scripts\install.ps1 -Uninstall`. The script also removes an install made
+under the old name, keeping any models you added.
 
 ## Limits
 
-- Windows only (DirectML, WinHTTP, WIC).
+- 64-bit (x64) Windows only (DirectML, WinHTTP, WIC).
 - SDR only; HDR sources are processed as sRGB.
 - CUDA appears in the device list but needs a CUDA build of ONNX Runtime
   dropped in place of the bundled one; otherwise it falls back to DirectML.

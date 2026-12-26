@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.24)
-project(obs-ai-background VERSION 0.2.0 LANGUAGES CXX)
+project(studio-ai-filters VERSION 0.3.0 LANGUAGES CXX)
 
 if(NOT WIN32)
-  message(FATAL_ERROR "obs-ai-background currently targets Windows (DirectML, WinHTTP, WIC).")
+  message(FATAL_ERROR "studio-ai-filters currently targets Windows (DirectML, WinHTTP, WIC).")
 endif()
 
 set(CMAKE_CXX_STANDARD 20)
@@ -21,7 +21,7 @@ foreach(required
   endif()
 endforeach()
 
-add_library(obs-ai-background MODULE
+add_library(studio-ai-filters MODULE
   src/plugin-main.cpp
   src/background-filter.cpp
   src/inference-worker.cpp
@@ -34,25 +34,25 @@ add_library(obs-ai-background MODULE
   src/studio-audio-filter.cpp
   src/voice-chain.h)
 
-target_include_directories(obs-ai-background PRIVATE
+target_include_directories(studio-ai-filters PRIVATE
   "${DEPS_DIR}/obs-studio/libobs"
   "${DEPS_DIR}/generated"
   "${DEPS_DIR}/onnxruntime/include")
 
-target_link_libraries(obs-ai-background PRIVATE
+target_link_libraries(studio-ai-filters PRIVATE
   "${DEPS_DIR}/obs-lib/obs.lib"
   "${DEPS_DIR}/onnxruntime/lib/onnxruntime.lib"
   winhttp windowscodecs shlwapi ole32 oleaut32)
 
-target_compile_definitions(obs-ai-background PRIVATE
+target_compile_definitions(studio-ai-filters PRIVATE
   UNICODE _UNICODE NOMINMAX _CRT_SECURE_NO_WARNINGS
   PLUGIN_VERSION="${PROJECT_VERSION}")
 
-target_compile_options(obs-ai-background PRIVATE /utf-8 /W3 /EHsc /permissive-)
+target_compile_options(studio-ai-filters PRIVATE /utf-8 /W3 /EHsc /permissive-)
 
-# Staged layout: dist/obs-ai-background/{bin/64bit,data}
-set(STAGE "${CMAKE_SOURCE_DIR}/dist/obs-ai-background")
-install(TARGETS obs-ai-background LIBRARY DESTINATION "${STAGE}/bin/64bit")
+# Staged layout: dist/studio-ai-filters/{bin/64bit,data}
+set(STAGE "${CMAKE_SOURCE_DIR}/dist/studio-ai-filters")
+install(TARGETS studio-ai-filters LIBRARY DESTINATION "${STAGE}/bin/64bit")
 install(FILES
   "${DEPS_DIR}/onnxruntime/bin/onnxruntime.dll"
   "${DEPS_DIR}/directml/bin/DirectML.dll"

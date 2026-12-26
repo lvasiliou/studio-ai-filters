@@ -1,4 +1,4 @@
-// obs-ai-background compositing shaders.
+// studio-ai-filters compositing shaders.
 // All passes work on non-linear (sRGB-encoded), premultiplied colour.
 
 uniform float4x4 ViewProj;

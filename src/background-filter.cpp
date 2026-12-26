@@ -10,7 +10,7 @@
 #include <graphics/vec2.h>
 #include <graphics/vec4.h>
 
-#define LOG(level, fmt, ...) blog(level, "[obs-ai-background] " fmt, ##__VA_ARGS__)
+#define LOG(level, fmt, ...) blog(level, "[studio-ai-filters] " fmt, ##__VA_ARGS__)
 #define T(key) obs_module_text(key)
 
 namespace {

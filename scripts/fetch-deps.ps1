@@ -1,4 +1,4 @@
-# Fetches everything needed to build obs-ai-background into ./deps:
+# Fetches everything needed to build studio-ai-filters into ./deps:
 #   - libobs headers matching the installed OBS Studio (github.com/obsproject/obs-studio)
 #   - an import library generated from the installed obs.dll
 #   - ONNX Runtime with the DirectML execution provider (nuget.org, Microsoft)

@@ -95,7 +95,7 @@ public:
 			throw std::runtime_error(
 				"refusing to send an API key over unencrypted http:// to a non-local host; use https://");
 
-		session_ = WinHttpOpen(L"obs-ai-background/" PLUGIN_VERSION, WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
+		session_ = WinHttpOpen(L"studio-ai-filters/" PLUGIN_VERSION, WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
 				       WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
 		if (!session_)
 			throwWinHttp("WinHttpOpen");

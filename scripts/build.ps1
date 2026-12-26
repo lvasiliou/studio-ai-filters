@@ -1,4 +1,4 @@
-# Configures, builds and stages the plugin into ./dist/obs-ai-background.
+# Configures, builds and stages the plugin into ./dist/studio-ai-filters.
 # Pass -BuildDir with a short path if the project sits in a deeply nested folder
 # (MSBuild fails on paths over 260 characters).
 param([string]$Config = "RelWithDebInfo", [string]$BuildDir = "")
@@ -20,4 +20,4 @@ if ($LASTEXITCODE) { throw "build failed" }
 & $cmake --install $build --config $Config
 if ($LASTEXITCODE) { throw "install (staging) failed" }
 
-Write-Host "Staged in $(Join-Path $root 'dist\obs-ai-background')"
+Write-Host "Staged in $(Join-Path $root 'dist\studio-ai-filters')"

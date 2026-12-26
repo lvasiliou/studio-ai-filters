@@ -5,7 +5,7 @@
 
 #include <util/base.h>
 
-#define LOG(level, fmt, ...) blog(level, "[obs-ai-background] " fmt, ##__VA_ARGS__)
+#define LOG(level, fmt, ...) blog(level, "[studio-ai-filters] " fmt, ##__VA_ARGS__)
 
 InferenceWorker::InferenceWorker()
 {
